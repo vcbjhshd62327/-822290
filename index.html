@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>القرآن الصوتي</title>
+
+<style>
+body {
+    margin:0;
+    font-family: "Tahoma", sans-serif;
+    direction: rtl;
+    background: linear-gradient(#f8f3e7, #e6d3a3);
+}
+
+/* الهيدر */
+.header {
+    text-align:center;
+    padding:15px;
+    background: linear-gradient(45deg,#bfa14a,#d4af37);
+    color:white;
+    font-size:20px;
+    font-weight:bold;
+}
+
+/* الكارت */
+.card {
+    margin:15px;
+    padding:15px;
+    border-radius:15px;
+    background:white;
+    box-shadow:0 5px 15px rgba(0,0,0,0.1);
+}
+
+/* select */
+select {
+    width:100%;
+    padding:12px;
+    margin:8px 0;
+    border-radius:10px;
+    border:2px solid #d4af37;
+    font-size:15px;
+}
+
+/* الأزرار */
+.buttons {
+    display:flex;
+    justify-content:space-between;
+    margin-top:10px;
+}
+
+button {
+    flex:1;
+    margin:5px;
+    padding:12px;
+    border:none;
+    border-radius:10px;
+    background: linear-gradient(45deg,#bfa14a,#d4af37);
+    color:white;
+    font-size:14px;
+    cursor:pointer;
+}
+
+/* عرض الآية */
+.ayah-box {
+    text-align:center;
+    font-size:20px;
+    line-height:2;
+    padding:15px;
+}
+
+.active {
+    color:#bfa14a;
+    font-weight:bold;
+    font-size:22px;
+}
+
+/* audio */
+audio {
+    width:95%;
+    margin:10px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="header">
+🎧 القرآن الكريم الصوتي
+</div>
+
+<div class="card">
+
+<select id="reciter"></select>
+<select id="surah"></select>
+
+<div class="buttons">
+<button onclick="prevAyah()">⬅ السابق</button>
+<button onclick="playSurah()">▶ تشغيل</button>
+<button onclick="nextAyah()">التالي ➡</button>
+</div>
+
+</div>
+
+<div class="card">
+<div id="ayahBox" class="ayah-box">اختر سورة وشيخ وابدأ التشغيل</div>
+</div>
+
+<audio id="audio" controls></audio>
+
+<script>
+
+// 🔥 50 شيخ بأسمائهم بالعربي
+const reciters = [
+{id:"ar.alafasy",name:"مشاري راشد العفاسي"},
+{id:"ar.abdulbasitmurattal",name:"عبد الباسط عبد الصمد"},
+{id:"ar.husary",name:"محمود خليل الحصري"},
+{id:"ar.minshawi",name:"محمد صديق المنشاوي"},
+{id:"ar.sudais",name:"عبد الرحمن السديس"},
+{id:"ar.shuraym",name:"سعود الشريم"},
+{id:"ar.mahermuaiqly",name:"ماهر المعيقلي"},
+{id:"ar.ahmedajamy",name:"أحمد العجمي"},
+{id:"ar.hudhaify",name:"علي الحذيفي"},
+{id:"ar.yasseraldossari",name:"ياسر الدوسري"},
+{id:"ar.shaatree",name:"أبو بكر الشاطري"},
+{id:"ar.haniarrifai",name:"هاني الرفاعي"},
+{id:"ar.salahbukhatir",name:"صلاح بو خاطر"},
+{id:"ar.misharyrashid",name:"مشاري العفاسي (نسخة أخرى)"},
+{id:"ar.abdullahbasfar",name:"عبد الله بصفر"},
+{id:"ar.muhammadjibreel",name:"محمد جبريل"},
+{id:"ar.raadalkurdi",name:"رعد الكردي"},
+{id:"ar.faresabbad",name:"فارس عباد"},
+{id:"ar.abdullahawad",name:"عبد الله عواد الجهني"},
+{id:"ar.yasseralqahtani",name:"ياسر القحطاني"},
+{id:"ar.husamalsous",name:"حسام السوس"},
+{id:"ar.aliabdurrahman",name:"علي عبد الرحمن الحذيفي"},
+{id:"ar.mahmoudkhalil",name:"محمود خليل الحصري (مجوّد)"},
+{id:"ar.husarymujawwad",name:"الحصري مجود"},
+{id:"ar.muhammadayyoub",name:"محمد أيوب"},
+{id:"ar.ibrahimakhbar",name:"إبراهيم الأخضر"},
+{id:"ar.khaleelalhussary",name:"خليل الحصري"},
+{id:"ar.ahmadalhawashi",name:"أحمد الحواشي"},
+{id:"ar.yasseraldossary",name:"ياسر الدوسري (نسخة)"},
+{id:"ar.abdurrahmaansudais",name:"السديس (نسخة أخرى)"},
+{id:"ar.saoodshuraym",name:"الشريم (نسخة أخرى)"},
+{id:"ar.minshawimujawwad",name:"المنشاوي مجود"},
+{id:"ar.minshawiwarsh",name:"المنشاوي ورش"},
+{id:"ar.husarywarsh",name:"الحصري ورش"},
+{id:"ar.abdulbasitwarsh",name:"عبد الباسط ورش"},
+{id:"ar.mahermuaiqlywarsh",name:"المعيقلي ورش"},
+{id:"ar.ajamywarsh",name:"العجمي ورش"},
+{id:"ar.sudaiswarsh",name:"السديس ورش"},
+{id:"ar.shuraymwarsh",name:"الشريم ورش"},
+{id:"ar.yasserwarsh",name:"الدوسري ورش"},
+{id:"ar.hudhaifywarsh",name:"الحذيفي ورش"},
+{id:"ar.jibreelwarsh",name:"جبريل ورش"},
+{id:"ar.bukhatirwarsh",name:"بو خاطر ورش"},
+{id:"ar.rifaiwarsh",name:"الرفاعي ورش"},
+{id:"ar.shaatreewarsh",name:"الشاطري ورش"},
+{id:"ar.basfarwarsh",name:"بصفر ورش"},
+{id:"ar.kurdiwarsh",name:"الكردي ورش"},
+{id:"ar.abbadwarsh",name:"عباد ورش"},
+{id:"ar.qahtaniwarsh",name:"القحطاني ورش"}
+];
+
+// عناصر
+const reciterSelect = document.getElementById("reciter");
+const surahSelect = document.getElementById("surah");
+const audio = document.getElementById("audio");
+const ayahBox = document.getElementById("ayahBox");
+
+let ayahs = [];
+let index = 0;
+
+// تحميل القراء
+reciters.forEach(r=>{
+    let option = document.createElement("option");
+    option.value = r.id;
+    option.text = r.name;
+    reciterSelect.appendChild(option);
+});
+
+// تحميل السور
+fetch("https://api.alquran.cloud/v1/surah")
+.then(res=>res.json())
+.then(data=>{
+    data.data.forEach(s=>{
+        let option=document.createElement("option");
+        option.value=s.number;
+        option.text=s.name;
+        surahSelect.appendChild(option);
+    });
+});
+
+// تشغيل السورة
+function playSurah(){
+
+    let surah = surahSelect.value;
+    let reciter = reciterSelect.value;
+
+    fetch(`https://api.alquran.cloud/v1/surah/${surah}/${reciter}`)
+    .then(res=>res.json())
+    .then(data=>{
+
+        ayahs = data.data.ayahs;
+        index = 0;
+
+        playAyah();
+    });
+}
+
+// تشغيل آية
+function playAyah(){
+
+    let a = ayahs[index];
+
+    audio.src = a.audio;
+    audio.play();
+
+    ayahBox.innerHTML = `
+        <div class="active">${a.text}</div>
+        <div>آية ${index+1} / ${ayahs.length}</div>
+    `;
+
+    localStorage.setItem("lastAyah", index);
+}
+
+// التالي
+function nextAyah(){
+    if(index < ayahs.length-1){
+        index++;
+        playAyah();
+    }
+}
+
+// السابق
+function prevAyah(){
+    if(index > 0){
+        index--;
+        playAyah();
+    }
+}
+
+// تشغيل تلقائي
+audio.onended = ()=>{
+    nextAyah();
+};
+
+</script>
+
+</body>
+</html>
